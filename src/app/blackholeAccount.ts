@@ -99,6 +99,14 @@ export class BlackholeAccount implements OnInit, OnDestroy {
   loadingBackend:boolean = true;
   backendAvailable:boolean = false;
 
+  //no one time token which Xaman confirmed: the xApp was not opened in Xaman. No sign requests are offered
+  notOpenedInXaman:boolean = false;
+
+  //'SESSION_REQUIRED' or 'SESSION_LIMIT' once the backend refused the session. The user has to reopen the xApp
+  get sessionError(): string {
+    return this.xummService.getSessionError();
+  }
+
   @ViewChild('stepper') stepper: MatStepper;
 
   async ngOnInit() {
@@ -110,6 +118,12 @@ export class BlackholeAccount implements OnInit, OnDestroy {
 
     this.ottReceived = this.ottChanged.subscribe(async ottData => {
       //console.log("ottReceived: " + JSON.stringify(ottData));
+
+      if(ottData && ottData.ottMissing) {
+        this.notOpenedInXaman = true;
+        this.loadingData = false;
+        return;
+      }
 
       await this.loadFeeReserves();
       let fixAmounts:any = await this.xummService.getFixAmounts();
@@ -191,6 +205,10 @@ export class BlackholeAccount implements OnInit, OnDestroy {
   }
 
   async waitForTransactionSigning(payloadRequest: GenericBackendPostRequest): Promise<any> {
+    //no sign request when not opened in Xaman, and none after the backend refused the session (no retry)
+    if(this.notOpenedInXaman || this.sessionError)
+      return;
+
     this.loadingData = true;
     //this.infoLabel = "Opening sign request";
     let xummResponse:XummTypes.XummPostPayloadResponse;
@@ -216,7 +234,9 @@ export class BlackholeAccount implements OnInit, OnDestroy {
     } catch (err) {
         //console.log(JSON.stringify(err));
         this.loadingData = false;
-        this.snackBar.open("Could not contact XUMM backend", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
+        //session refused: the message to reopen the xApp is shown instead
+        if(!this.sessionError)
+          this.snackBar.open("Could not contact XUMM backend", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
         return;
     }
 

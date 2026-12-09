@@ -26,13 +26,25 @@
     <mat-progress-spinner color="primary" mode="indeterminate" diameter=25></mat-progress-spinner>
   </mat-card>
 
-  <mat-card class="mat-card-red" *ngIf="!loadingData && !issuer_account_info" fxLayout="column" fxLayoutGap="0.5em;">
+  <mat-card class="mat-card-red" *ngIf="!loadingData && !issuer_account_info && !notOpenedInXaman" fxLayout="column" fxLayoutGap="0.5em;">
     <label>You opened the xApp with an account you don't have full access to. (Read only)</label>
     <label>&nbsp;</label>
     <label>Please close this xApp, navigate to the home screen and switch to the account you want to issue your token from. (Needs to have 'Full Access') Then open the xApp again.</label>
   </mat-card>
 
-  <mat-stepper orientation="vertical" linear #stepper class="theme-background" *ngIf="issuer_account_info && !loadingBackend && backendAvailable">
+  <mat-card class="mat-card-red" *ngIf="notOpenedInXaman && backendAvailable" fxLayout="column" fxLayoutGap="0.5em;">
+    <label>Please open this xApp in Xaman.</label>
+    <label>&nbsp;</label>
+    <label>If you are already in Xaman, please close this xApp and open it again.</label>
+  </mat-card>
+
+  <mat-card class="mat-card-red" *ngIf="sessionError" fxLayout="column" fxLayoutGap="0.5em;">
+    <label>{{sessionError == 'SESSION_LIMIT' ? 'This session has reached its maximum number of sign requests.' : 'Your session has expired.'}}</label>
+    <label>&nbsp;</label>
+    <label>Please close this xApp and open it again to continue.</label>
+  </mat-card>
+
+  <mat-stepper orientation="vertical" linear #stepper class="theme-background" *ngIf="issuer_account_info && !loadingBackend && backendAvailable && !notOpenedInXaman && !sessionError">
     <mat-step completed="false" editable="false">
         <mat-card fxLayout="column" fxLayoutGap="0.5em">
             <ng-template matStepLabel>Description</ng-template>

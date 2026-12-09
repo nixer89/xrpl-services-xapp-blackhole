@@ -5,10 +5,18 @@ import { GenericBackendPostRequest, TransactionValidation } from '../utils/types
 
 @Injectable()
 export class XummService {
-    constructor(private app: AppService) {}
+    constructor(private app: AppService) {
+        //the session is only sent to this backend
+        this.app.setSessionBackend(this.xrplServicesBackendURL);
+    }
 
     isTestMode = false;
     xrplServicesBackendURL = this.isTestMode ? 'http://localhost:4001' : 'https://api.xrpl.services';
+
+    //'SESSION_REQUIRED' or 'SESSION_LIMIT' once the backend refused a request because of the session. Otherwise null
+    getSessionError(): string {
+        return this.app.getSessionError();
+    }
 
     async ping(): Promise<boolean> {
         try {
@@ -53,25 +61,13 @@ export class XummService {
     
     async getxAppOTTData(token: string): Promise<any> {
         try {
-            return this.app.get(this.xrplServicesBackendURL+"/api/v1/platform/xapp/ott/" + token);
-        } catch(err) {
-            console.log(JSON.stringify(err))
-            return { error: true, success: false, testnet:false }
-        }
-    }
+            return this.app.get(this.xrplServicesBackendURL+"/api/v1/platform/xapp/ott/" + token).then(ottData => {
+                //when Xaman confirmed the token, the backend adds a session to its answer. A backend without sessions sends none: nothing is kept and no header is sent
+                if(ottData && !ottData.error && typeof ottData.session === 'string' && ottData.session.length > 0)
+                    this.app.setSession(ottData.session);
 
-    async sendxAppEvent(data: any): Promise<any> {
-        try {
-            return this.app.post(this.xrplServicesBackendURL+"/api/v1/platform/xapp/event", data);
-        } catch(err) {
-            console.log(JSON.stringify(err))
-            return { error: true, success: false, testnet:false }
-        }
-    }
-
-    async sendxAppPush(data: any): Promise<any> {
-        try {
-            return this.app.post(this.xrplServicesBackendURL+"/api/v1/platform/xapp/evepushnt", data);
+                return ottData;
+            });
         } catch(err) {
             console.log(JSON.stringify(err))
             return { error: true, success: false, testnet:false }

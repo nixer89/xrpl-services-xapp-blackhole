@@ -94,15 +94,19 @@ export class AppComponent implements OnInit {
   
           this.alreadySent = true;
   
-          if(ottResponse && ottResponse.error) {
+          if(!ottResponse || ottResponse.error) {
             //console.log("error OTT, only sending app style");
-            this.ottReceived.next({style: xAppStyle});
+            //no answer (Xaman did not confirm the token) or an error. ottMissing: not opened in Xaman, no sign requests
+            this.ottReceived.next({style: xAppStyle, ottMissing: true});
           } else {
             this.ottReceived.next(ottResponse);
             this.alreadySent = true;
           }      
         } catch(err) {
           this.infoLabel = "error: " + JSON.stringify(err);
+          //the token could not be redeemed
+          this.ottReceived.next({style: xAppStyle, ottMissing: true});
+          this.alreadySent = true;
         }
         
       } else {
@@ -111,7 +115,7 @@ export class AppComponent implements OnInit {
           //console.log("checking with: " + this.receivedParams);
           if(this.receivedParams && !this.alreadySent) {
             //console.log("only received appstyle")
-            this.ottReceived.next({style: xAppStyle});
+            this.ottReceived.next({style: xAppStyle, ottMissing: true});
             this.alreadySent = true;
           }
         }, 1000);
@@ -122,7 +126,7 @@ export class AppComponent implements OnInit {
       //console.log("checking with2: " + this.receivedParams);
       if(!this.receivedParams && !this.alreadySent) {
         //console.log("didnt received any params")
-        this.ottReceived.next({style: null});
+        this.ottReceived.next({style: null, ottMissing: true});
         this.alreadySent = true;
       }
     }, 3000);
