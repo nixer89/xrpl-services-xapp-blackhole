@@ -33,7 +33,7 @@ export class XummService {
     async submitPayload(payload:GenericBackendPostRequest): Promise<XummTypes.XummPostPayloadResponse> {
         try {
             console.log("submitting payload: " + JSON.stringify(payload));
-            return this.app.post(this.xrplServicesBackendURL+"/api/v1/platform/payload", payload);
+            return await this.app.post(this.xrplServicesBackendURL+"/api/v1/platform/payload", payload);
         } catch(err) {
             //console.log("error: ");
             console.log(JSON.stringify(err))
@@ -43,7 +43,7 @@ export class XummService {
 
     async getPayloadInfo(payloadId:string): Promise<XummTypes.XummGetPayloadResponse> {
         try {
-            return this.app.get(this.xrplServicesBackendURL+"/api/v1/platform/payload/"+payloadId);
+            return await this.app.get(this.xrplServicesBackendURL+"/api/v1/platform/payload/"+payloadId);
         } catch(err) {
             console.log(JSON.stringify(err))
             return null;
@@ -52,7 +52,7 @@ export class XummService {
 
     async deletePayload(payloadId:string): Promise<XummTypes.XummDeletePayloadResponse> {
         try {
-            return this.app.delete(this.xrplServicesBackendURL+"/api/v1/platform/payload/"+payloadId);
+            return await this.app.delete(this.xrplServicesBackendURL+"/api/v1/platform/payload/"+payloadId);
         } catch(err) {
             console.log(JSON.stringify(err))
             return null;
@@ -61,13 +61,13 @@ export class XummService {
     
     async getxAppOTTData(token: string): Promise<any> {
         try {
-            return this.app.get(this.xrplServicesBackendURL+"/api/v1/platform/xapp/ott/" + token).then(ottData => {
-                //when Xaman confirmed the token, the backend adds a session to its answer. A backend without sessions sends none: nothing is kept and no header is sent
-                if(ottData && !ottData.error && typeof ottData.session === 'string' && ottData.session.length > 0)
-                    this.app.setSession(ottData.session);
+            let ottData:any = await this.app.get(this.xrplServicesBackendURL+"/api/v1/platform/xapp/ott/" + token);
 
-                return ottData;
-            });
+            //when Xaman confirmed the token, the backend adds a session to its answer. A backend without sessions sends none: nothing is kept and no header is sent
+            if(ottData && !ottData.error && typeof ottData.session === 'string' && ottData.session.length > 0)
+                this.app.setSession(ottData.session);
+
+            return ottData;
         } catch(err) {
             console.log(JSON.stringify(err))
             return { error: true, success: false, testnet:false }
@@ -76,7 +76,7 @@ export class XummService {
 
     async checkSignIn(payloadId:string): Promise<TransactionValidation> {
         try {
-            return this.app.get(this.xrplServicesBackendURL+"/api/v1/check/signin/"+payloadId);
+            return await this.app.get(this.xrplServicesBackendURL+"/api/v1/check/signin/"+payloadId);
         } catch(err) {
             console.log(JSON.stringify(err))
             return { error: true, success: false, testnet:false }
@@ -85,7 +85,7 @@ export class XummService {
 
     async validateTransaction(payloadId:string): Promise<TransactionValidation> {
         try {
-            return this.app.get(this.xrplServicesBackendURL+"/api/v1/xrpl/validatetx/"+payloadId);
+            return await this.app.get(this.xrplServicesBackendURL+"/api/v1/xrpl/validatetx/"+payloadId);
         } catch(err) {
             console.log(JSON.stringify(err))
             return { error: true, success: false, testnet:false }
@@ -94,7 +94,7 @@ export class XummService {
 
     async validateEscrowPayment(payloadId:string): Promise<TransactionValidation> {
         try {
-            return this.app.get(this.xrplServicesBackendURL+"/api/v1/escrow/validatepayment/" + payloadId);
+            return await this.app.get(this.xrplServicesBackendURL+"/api/v1/escrow/validatepayment/" + payloadId);
         } catch(err) {
             console.log(JSON.stringify(err))
             return { error: true, success: false, testnet:false }
@@ -103,7 +103,7 @@ export class XummService {
 
     async checkPayment(payloadId:string): Promise<TransactionValidation> {
         try {
-            return this.app.get(this.xrplServicesBackendURL+"/api/v1/check/payment/"+payloadId);
+            return await this.app.get(this.xrplServicesBackendURL+"/api/v1/check/payment/"+payloadId);
         } catch(err) {
             console.log(JSON.stringify(err))
             return { error: true, success: false, testnet:false }
@@ -112,7 +112,7 @@ export class XummService {
 
     async signInToValidateTimedPayment(payloadId:string, referer?:string): Promise<TransactionValidation> {
         try {
-            return this.app.get(this.xrplServicesBackendURL+"/api/v1/check/signinToValidatePayment/" + payloadId + (referer ? ("?referer="+referer) :""));
+            return await this.app.get(this.xrplServicesBackendURL+"/api/v1/check/signinToValidatePayment/" + payloadId + (referer ? ("?referer="+referer) :""));
         } catch(err) {
             console.log(JSON.stringify(err))
             return { error: true, success: false, testnet:false }
@@ -121,7 +121,7 @@ export class XummService {
 
     async getKycStatus(account: string): Promise<any> {
         try {
-            return this.app.get("https://xumm.app/api/v1/platform/kyc-status/" + account);
+            return await this.app.get("https://xumm.app/api/v1/platform/kyc-status/" + account);
         } catch(err) {
             console.log(JSON.stringify(err))
             return null;
@@ -130,7 +130,7 @@ export class XummService {
 
     async getFixAmounts(): Promise<number> {
         try {
-            return this.app.get(this.xrplServicesBackendURL+"/api/v1/payment/amounts");
+            return await this.app.get(this.xrplServicesBackendURL+"/api/v1/payment/amounts");
         } catch(err) {
             console.log(JSON.stringify(err))
             return null;

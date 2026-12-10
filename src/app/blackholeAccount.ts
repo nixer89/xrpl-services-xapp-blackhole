@@ -228,7 +228,9 @@ export class BlackholeAccount implements OnInit, OnDestroy {
         console.log(JSON.stringify(xummResponse));
         if(!xummResponse || !xummResponse.uuid) {
           this.loadingData = false;
-          this.snackBar.open("Error contacting XUMM backend", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
+          //session refused: the message to reopen the xApp is shown instead
+          if(!this.sessionError)
+            this.snackBar.open("Error contacting XUMM backend", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
           return;
         }        
     } catch (err) {
