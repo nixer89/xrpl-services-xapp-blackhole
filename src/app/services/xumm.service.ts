@@ -40,24 +40,6 @@ export class XummService {
         }
     }
 
-    async getPayloadInfo(payloadId:string): Promise<XummTypes.XummGetPayloadResponse> {
-        try {
-            return await this.app.get(this.xrplServicesBackendURL+"/api/v1/platform/payload/"+encodeURIComponent(payloadId));
-        } catch(err) {
-            console.log(JSON.stringify(err))
-            return null;
-        }
-    }
-
-    async deletePayload(payloadId:string): Promise<XummTypes.XummDeletePayloadResponse> {
-        try {
-            return await this.app.delete(this.xrplServicesBackendURL+"/api/v1/platform/payload/"+encodeURIComponent(payloadId));
-        } catch(err) {
-            console.log(JSON.stringify(err))
-            return null;
-        }
-    }
-    
     async getxAppOTTData(token: string): Promise<any> {
         try {
             let ottData:any = await this.app.get(this.xrplServicesBackendURL+"/api/v1/platform/xapp/ott/" + encodeURIComponent(token));
@@ -95,39 +77,12 @@ export class XummService {
         }
     }
 
-    async validateEscrowPayment(payloadId:string): Promise<TransactionValidation> {
-        try {
-            return await this.app.get(this.xrplServicesBackendURL+"/api/v1/escrow/validatepayment/" + encodeURIComponent(payloadId));
-        } catch(err) {
-            console.log(JSON.stringify(err))
-            return { error: true, success: false, testnet:false }
-        }
-    }
-
     async checkPayment(payloadId:string): Promise<TransactionValidation> {
         try {
             return await this.app.get(this.xrplServicesBackendURL+"/api/v1/check/payment/"+encodeURIComponent(payloadId));
         } catch(err) {
             console.log(JSON.stringify(err))
             return { error: true, success: false, testnet:false }
-        }
-    }
-
-    async signInToValidateTimedPayment(payloadId:string, referer?:string): Promise<TransactionValidation> {
-        try {
-            return await this.app.get(this.xrplServicesBackendURL+"/api/v1/check/signinToValidatePayment/" + encodeURIComponent(payloadId) + (referer ? ("?referer="+encodeURIComponent(referer)) :""));
-        } catch(err) {
-            console.log(JSON.stringify(err))
-            return { error: true, success: false, testnet:false }
-        }
-    }
-
-    async getKycStatus(account: string): Promise<any> {
-        try {
-            return await this.app.get("https://xumm.app/api/v1/platform/kyc-status/" + encodeURIComponent(account));
-        } catch(err) {
-            console.log(JSON.stringify(err))
-            return null;
         }
     }
 
