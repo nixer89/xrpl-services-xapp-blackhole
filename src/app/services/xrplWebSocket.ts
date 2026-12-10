@@ -13,6 +13,9 @@ export class XRPLWebsocket {
 
     websocketMap:Map<string, any> = new Map();
 
+    requestCounter:number = 0;
+    requestTimeoutMs:number = 30000;
+
     constructor (@Optional() @SkipSelf() parentModule?: XRPLWebsocket) {
         if (parentModule) {
           throw new Error(
@@ -37,52 +40,119 @@ export class XRPLWebsocket {
             console.log("connecting websocket with testmode: " + this.originalTestModeValue);
             let newWebsocket = webSocket(this.originalTestModeValue ? (this.testFirst ? this.testNodes[0] : this.testNodes[1]) : (this.mainFirst ? this.mainNodes[0] : this.mainNodes[1]));
 
-            this.websocketMap.set(componentname, {socket: newWebsocket, mode: newTestMode, isBusy: false});
+            let newEntry:any = {socket: newWebsocket, mode: newTestMode, isBusy: false};
+
+            //one long living subscription keeps the connection open. (rxjs closes the socket when the last subscriber is gone)
+            //when the connection ends, forget the socket so the next request opens a new one.
+            let forgetSocket = () => {
+                if(this.websocketMap.get(componentname) === newEntry)
+                    this.websocketMap.delete(componentname);
+            };
+
+            newEntry.keepAlive = newWebsocket.subscribe(() => {}, forgetSocket, forgetSocket);
+
+            this.websocketMap.set(componentname, newEntry);
 
             //console.log("websockets: " + this.websocketMap.size);
         }
 
         return new Promise((resolve, reject) => {
-            this.websocketMap.get(componentname).socket.asObservable().subscribe(async message => {
-                
-                if(message && message.error && this.errorsToSwitch.includes(message.error)) {
-                    resolve(await this.cleanupAndChangeNode(componentname, command, retry));    
+            let entry:any = this.websocketMap.get(componentname);
+
+            //the id is returned by the node in the response. only the response to THIS request is accepted.
+            let requestId:string = "bh-" + (++this.requestCounter);
+            let settled:boolean = false;
+            let subscription:any = null;
+            let timer:any = null;
+
+            let release = () => {
+                settled = true;
+
+                if(timer)
+                    clearTimeout(timer);
+
+                if(subscription)
+                    subscription.unsubscribe();
+            };
+
+            //node error, no answer in time or connection closed: switch to the other node once and repeat the request
+            let changeNode = () => {
+                if(settled)
+                    return;
+
+                release();
+                this.cleanupAndChangeNode(componentname, command, retry, entry).then(resolve, () => resolve({error: true, message: "No node connection possible"}));
+            };
+
+            subscription = entry.socket.asObservable().subscribe(message => {
+                if(settled || !message || message.id !== requestId)
+                    return;
+
+                if(message.error && this.errorsToSwitch.includes(message.error)) {
+                    changeNode();
                 } else {
+                    release();
                     resolve(message);
-                }               
-            }, async error => {
-                resolve(await this.cleanupAndChangeNode(componentname, command, retry));
+                }
+            }, error => {
+                changeNode();
+            }, () => {
+                //connection closed before the response arrived
+                changeNode();
             });
 
-            this.websocketMap.get(componentname).socket.next(command);
+            if(settled) {
+                //the socket failed while subscribing
+                subscription.unsubscribe();
+                return;
+            }
+
+            timer = setTimeout(() => changeNode(), this.requestTimeoutMs);
+
+            entry.socket.next(Object.assign({}, command, {id: requestId}));
         });        
     }
 
-    async cleanupAndChangeNode(componentname: string, command: any, retry: boolean): Promise<any> {
-        this.websocketMap.get(componentname).socket.complete();
-        this.websocketMap.delete(componentname)
-        
+    async cleanupAndChangeNode(componentname: string, command: any, retry: boolean, failedEntry?: any): Promise<any> {
+        let currentEntry:any = this.websocketMap.get(componentname);
+
+        //only close the socket the failed request was sent on. never a newer one which was opened in the meantime.
+        if(currentEntry && (!failedEntry || currentEntry === failedEntry)) {
+            this.websocketMap.delete(componentname);
+
+            try {
+                if(currentEntry.keepAlive)
+                    currentEntry.keepAlive.unsubscribe();
+
+                currentEntry.socket.complete();
+            } catch(err) {
+                //socket already closed
+            }
+        }
+
+        //several requests can fail on the same socket. switch the node only once per failed socket.
+        let switchNode:boolean = !failedEntry || !failedEntry.nodeSwitched;
+
+        if(failedEntry)
+            failedEntry.nodeSwitched = true;
+
         if(!retry) {
             console.log("could not connect websocket! changing node!");
-            return this.connectToSecondWS(componentname, command);
+            return this.connectToSecondWS(componentname, command, switchNode);
         } else {
             return {error: true, message: "No node connection possible"};
         }
     }
 
-    async connectToSecondWS(componentname:string, command:any): Promise<any> {
-        if(this.originalTestModeValue)
-            this.testFirst = !this.testFirst;
-        else
-            this.mainFirst = !this.mainFirst;
+    async connectToSecondWS(componentname:string, command:any, switchNode:boolean = true): Promise<any> {
+        if(switchNode) {
+            if(this.originalTestModeValue)
+                this.testFirst = !this.testFirst;
+            else
+                this.mainFirst = !this.mainFirst;
+        }
 
         return this.getWebsocketMessage(componentname, command, this.originalTestModeValue, true);
-    }
-
-    async send(command:any): Promise<any> {
-        console.log("offers command: " + JSON.stringify(command));
-        
-        return this.getWebsocketMessage("liquidity-check", command, false)
     }
 }
 
