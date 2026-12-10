@@ -158,6 +158,11 @@
           <mat-card class="mat-card-red" *ngIf="paymentInitiated && paymentNotSuccessfull && !paymentNotConfirmed" style="padding-top: 0.5em;">
             <label>Your payment was not successful on the XRP Ledger {{isTestMode ? 'TEST' : 'MAIN'}} net.</label>
           </mat-card>
+
+          <mat-card class="mat-card-orange" *ngIf="paymentNotConfirmed" fxLayout="column" fxLayoutGap="0.5em">
+            <label>Your payment was signed but could not be confirmed yet.</label>
+            <label>Please wait a moment, then click 'Back' and 'Next' to check again.</label>
+          </mat-card>
         </div>
         
         <mat-card class="mat-card-orange" *ngIf="loadingData" fxLayout="row" fxLayoutAlign="start start" fxLayoutGap="0.5em">
