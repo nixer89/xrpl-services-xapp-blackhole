@@ -335,6 +335,28 @@ export class BlackholeAccount implements OnInit, OnDestroy {
     }
   }
 
+  //the result of a signed request. A transaction needs some seconds until it is validated: the check is repeated up to three times, three seconds apart
+  async checkSignedRequest(check: () => Promise<TransactionValidation>): Promise<TransactionValidation> {
+    let result:TransactionValidation = null;
+
+    for(let i = 0; i < 3; i++) {
+      if(i > 0)
+        await new Promise(resolve => setTimeout(resolve, 3000));
+
+      result = await check();
+
+      if(result && result.success)
+        break;
+    }
+
+    return result;
+  }
+
+  //the request was signed, so the transaction can still succeed: the user is not asked to try again
+  showSignedButNotConfirmed() {
+    this.snackBar.open("The transaction was signed but could not be confirmed yet. Please check your account again shortly.", "OK", {panelClass: 'snackbar-failed', duration: 20000, horizontalPosition: 'center', verticalPosition: 'top'});
+  }
+
   async changeBlackholeAccount() {
     this.loadingData = true;
 
@@ -477,7 +499,7 @@ export class BlackholeAccount implements OnInit, OnDestroy {
 
       if(message && message.payload_uuidv4 && message.signed) {
         this.paymentInitiated = true;
-        let info = await this.xummService.checkPayment(message.payload_uuidv4);
+        let info = await this.checkSignedRequest(() => this.xummService.checkPayment(message.payload_uuidv4));
 
         if(info && info.success && info.account && isValidXRPAddress(info.account) && (!info.testnet || this.isTestMode)) {
           this.issuerAccount = info.account;
@@ -490,7 +512,7 @@ export class BlackholeAccount implements OnInit, OnDestroy {
           await this.loadAccountData(this.issuerAccount);
         } else {
           this.paymentNotSuccessfull = true;
-          this.snackBar.open("Payment not successful!", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
+          this.showSignedButNotConfirmed();
         }
       } else {
         this.snackBar.open("Payment not successful!", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
@@ -620,14 +642,14 @@ export class BlackholeAccount implements OnInit, OnDestroy {
       let message:any = await this.waitForTransactionSigning(genericBackendRequest);
 
       if(message && message.payload_uuidv4 && message.signed) {
-        let info = await this.xummService.validateTransaction(message.payload_uuidv4);
+        let info = await this.checkSignedRequest(() => this.xummService.validateTransaction(message.payload_uuidv4));
 
         if(info && info.success && info.account && isValidXRPAddress(info.account) && (!info.testnet || this.isTestMode)) {
           this.snackBar.open("Payment successful!", null, {panelClass: 'snackbar-success', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
 
           await this.loadAccountData(this.issuerAccount);
         } else {
-          this.snackBar.open("Payment not successful!", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
+          this.showSignedButNotConfirmed();
         }
       }
     } catch(err) {
@@ -662,14 +684,14 @@ export class BlackholeAccount implements OnInit, OnDestroy {
       let message:any = await this.waitForTransactionSigning(genericBackendRequest);
 
       if(message && message.payload_uuidv4 && message.signed) {
-        let info = await this.xummService.validateTransaction(message.payload_uuidv4);
+        let info = await this.checkSignedRequest(() => this.xummService.validateTransaction(message.payload_uuidv4));
 
         if(info && info.success && info.account && info.testnet == this.isTestMode) {
           this.blackholeDisallowXrp = true;
           this.snackBar.open("Transactions successful!", null, {panelClass: 'snackbar-success', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
         } else {
           this.blackholeDisallowXrp = false;
-          this.snackBar.open("Transaction not successful!", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
+          this.showSignedButNotConfirmed();
         }
       }
 
@@ -703,14 +725,14 @@ export class BlackholeAccount implements OnInit, OnDestroy {
       let message:any = await this.waitForTransactionSigning(genericBackendRequest);
 
       if(message && message.payload_uuidv4 && message.signed) {
-        let info = await this.xummService.validateTransaction(message.payload_uuidv4);
+        let info = await this.checkSignedRequest(() => this.xummService.validateTransaction(message.payload_uuidv4));
 
         if(info && info.success && info.account && info.testnet == this.isTestMode) {
           this.blackholeRegularKeySet = true;
           this.snackBar.open("Transactions successful!", null, {panelClass: 'snackbar-success', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
         } else {
           this.blackholeRegularKeySet = false;
-          this.snackBar.open("Transaction not successful!", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
+          this.showSignedButNotConfirmed();
         }
       }
       
@@ -744,14 +766,14 @@ export class BlackholeAccount implements OnInit, OnDestroy {
       let message:any = await this.waitForTransactionSigning(genericBackendRequest);
 
       if(message && message.payload_uuidv4 && message.signed) {
-        let info = await this.xummService.validateTransaction(message.payload_uuidv4);
+        let info = await this.checkSignedRequest(() => this.xummService.validateTransaction(message.payload_uuidv4));
 
         if(info && info.success && info.account && info.testnet == this.isTestMode) {
           this.blackholeMasterDisabled = true;
           this.snackBar.open("Transactions successful!", null, {panelClass: 'snackbar-success', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
         } else {
           this.blackholeMasterDisabled = false;
-          this.snackBar.open("Transaction not successful!", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
+          this.showSignedButNotConfirmed();
         }
       }
 
@@ -787,14 +809,14 @@ export class BlackholeAccount implements OnInit, OnDestroy {
       let message:any = await this.waitForTransactionSigning(genericBackendRequest);
 
       if(message && message.payload_uuidv4 && message.signed) {
-        let info = await this.xummService.validateTransaction(message.payload_uuidv4);
+        let info = await this.checkSignedRequest(() => this.xummService.validateTransaction(message.payload_uuidv4));
 
         if(info && info.success && info.account && info.testnet == this.isTestMode) {
           this.snackBar.open("Transactions successful!", null, {panelClass: 'snackbar-success', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
           await this.loadAccountData(this.issuerAccount);
         } else {
           this.blackholeMasterDisabled = false;
-          this.snackBar.open("Transaction not successful!", null, {panelClass: 'snackbar-failed', duration: 3000, horizontalPosition: 'center', verticalPosition: 'top'});
+          this.showSignedButNotConfirmed();
         }
       }
 
