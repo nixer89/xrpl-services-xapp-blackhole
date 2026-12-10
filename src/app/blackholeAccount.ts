@@ -78,6 +78,8 @@ export class BlackholeAccount implements OnInit, OnDestroy {
 
   paymentInitiated: boolean = false;
   paymentNotSuccessfull:boolean = true;
+  //the payment was signed but could not be confirmed yet: no "not successful" message and no second payment is offered, until the payments are looked up again
+  paymentNotConfirmed:boolean = false;
   loadingData:boolean = false;
 
   accountReserve:number = 1000000;
@@ -512,6 +514,7 @@ export class BlackholeAccount implements OnInit, OnDestroy {
           await this.loadAccountData(this.issuerAccount);
         } else {
           this.paymentNotSuccessfull = true;
+          this.paymentNotConfirmed = true;
           this.showSignedButNotConfirmed();
         }
       } else {
@@ -828,6 +831,7 @@ export class BlackholeAccount implements OnInit, OnDestroy {
   }
 
   async loadPaymentsAndNext() {
+    this.paymentNotConfirmed = false;
     this.loadPayments(this.issuerAccount.trim());
     this.moveNext();
   }

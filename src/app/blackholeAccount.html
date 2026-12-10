@@ -140,7 +140,7 @@
         <ng-template matStepLabel>Payment</ng-template>
         <label>You need to pay the equivalent of {{paymentAmount}} {{paymentCurrency}} with the account you want to blackhole to use this service.</label>
         <div *ngIf="!loadingData" fxLayout="column" fxLayoutGap="0.5em">
-          <div  style="padding-top: 0.5em;" *ngIf="!paymentInitiated || paymentNotSuccessfull">
+          <div  style="padding-top: 0.5em;" *ngIf="(!paymentInitiated || paymentNotSuccessfull) && !paymentNotConfirmed">
             <div fxLayoutAlign="start center">
               <button mat-raised-button color="primary" [disabled]="loadingData" (click)="payForBlackhole()">
                 Pay {{paymentAmount}} {{paymentCurrency}}
@@ -155,7 +155,7 @@
             <label>Payment received!</label>
           </mat-card>
           
-          <mat-card class="mat-card-red" *ngIf="paymentInitiated && paymentNotSuccessfull" style="padding-top: 0.5em;">
+          <mat-card class="mat-card-red" *ngIf="paymentInitiated && paymentNotSuccessfull && !paymentNotConfirmed" style="padding-top: 0.5em;">
             <label>Your payment was not successful on the XRP Ledger {{isTestMode ? 'TEST' : 'MAIN'}} net.</label>
           </mat-card>
         </div>
