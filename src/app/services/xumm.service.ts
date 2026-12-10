@@ -64,8 +64,11 @@ export class XummService {
             let ottData:any = await this.app.get(this.xrplServicesBackendURL+"/api/v1/platform/xapp/ott/" + encodeURIComponent(token));
 
             //when Xaman confirmed the token, the backend adds a session to its answer. A backend without sessions sends none: nothing is kept and no header is sent
-            if(ottData && !ottData.error && typeof ottData.session === 'string' && ottData.session.length > 0)
+            if(ottData && !ottData.error && typeof ottData.session === 'string' && ottData.session.length > 0) {
                 this.app.setSession(ottData.session);
+                //the session is kept in the AppService only, it is not handed on
+                delete ottData.session;
+            }
 
             return ottData;
         } catch(err) {

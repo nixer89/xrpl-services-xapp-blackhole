@@ -17,8 +17,6 @@ export class AppComponent implements OnInit {
   receivedParams = false;
   alreadySent = false;
 
-  infoLabel:string = null;
-
   ottReceived: Subject<any> = new Subject<any>();
   appStyleChanged: Subject<any> = new Subject<any>();
 
@@ -29,7 +27,6 @@ export class AppComponent implements OnInit {
 
   ngOnInit() {
     this.route.queryParams.subscribe(async params => {
-      this.infoLabel = JSON.stringify(params);
       if(this.timeout1) {
         //console.log("clearing timeout1");
         clearTimeout(this.timeout1)
@@ -47,7 +44,6 @@ export class AppComponent implements OnInit {
       //console.log("has params received: " + this.receivedParams)
 
       //console.log("received pararms: " + JSON.stringify(params));
-      this.infoLabel = "params: " + JSON.stringify(params);
 
       if(xAppStyle) {
         switch(xAppStyle) {
@@ -87,10 +83,8 @@ export class AppComponent implements OnInit {
 
       if(xAppToken) {
         try {
-          this.infoLabel = "calling backend";
           let ottResponse:any = await this.xummService.getxAppOTTData(xAppToken);
           //console.log("ottResponse: " + JSON.stringify(ottResponse));
-          this.infoLabel = "ott from backend: " + JSON.stringify(ottResponse);
   
           this.alreadySent = true;
   
@@ -103,7 +97,6 @@ export class AppComponent implements OnInit {
             this.alreadySent = true;
           }      
         } catch(err) {
-          this.infoLabel = "error: " + JSON.stringify(err);
           //the token could not be redeemed
           this.ottReceived.next({style: xAppStyle, ottMissing: true});
           this.alreadySent = true;
