@@ -261,7 +261,8 @@ export class BlackholeAccount implements OnInit, OnDestroy {
               if(event && event.data) {
                 let eventData = JSON.parse(event.data);
         
-                if(eventData && eventData.method == "payloadResolved") {
+                //only the result of the sign request which was just created (an event without uuid is accepted as before)
+                if(eventData && eventData.method == "payloadResolved" && (!eventData.uuid || (eventData.uuid+"").toLowerCase() == (xummResponse.uuid+"").toLowerCase())) {
 
                   window.removeAllListeners("message");
 
@@ -273,13 +274,13 @@ export class BlackholeAccount implements OnInit, OnDestroy {
                     //create own response
                     let message = {
                       signed: true,
-                      payload_uuidv4: eventData.uuid
+                      payload_uuidv4: xummResponse.uuid
                     }
                     
                     resolve(message);
 
-                  } else if(eventData.reason == "DECLINED") {
-                    //user closed without signing
+                  } else {
+                    //user closed without signing (DECLINED) or the request ended in another way: nothing was signed
                     resolve(null)
                   }
                 }
@@ -298,7 +299,8 @@ export class BlackholeAccount implements OnInit, OnDestroy {
               if(anyEvent && anyEvent.data) {
                 let eventData = JSON.parse(anyEvent.data);
         
-                if(eventData && eventData.method == "payloadResolved") {
+                //only the result of the sign request which was just created (an event without uuid is accepted as before)
+                if(eventData && eventData.method == "payloadResolved" && (!eventData.uuid || (eventData.uuid+"").toLowerCase() == (xummResponse.uuid+"").toLowerCase())) {
 
                   document.removeAllListeners("message");
                   if(typeof window.addEventListener === 'function') {
@@ -309,13 +311,13 @@ export class BlackholeAccount implements OnInit, OnDestroy {
                     //create own response
                     let message = {
                       signed: true,
-                      payload_uuidv4: eventData.uuid
+                      payload_uuidv4: xummResponse.uuid
                     }
                     
                     resolve(message);
 
-                  } else if(eventData.reason == "DECLINED") {
-                    //user closed without signing
+                  } else {
+                    //user closed without signing (DECLINED) or the request ended in another way: nothing was signed
                     resolve(null)
                   }
                 }
