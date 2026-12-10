@@ -927,6 +927,10 @@ export class BlackholeAccount implements OnInit, OnDestroy {
 
     let feeSetting:any = await this.xrplWebSocket.getWebsocketMessage("fee-settings", fee_request, this.isTestMode);
     
+    //the node did not answer with the fee settings: keep the default reserves
+    if(!feeSetting?.result?.node)
+      return;
+
     if('ReserveBase' in feeSetting?.result?.node) {
       this.accountReserve = feeSetting?.result?.node.ReserveBase;
       this.ownerReserve = feeSetting?.result?.node.ReserveIncrement;
