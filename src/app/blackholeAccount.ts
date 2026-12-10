@@ -225,7 +225,6 @@ export class BlackholeAccount implements OnInit, OnDestroy {
         //console.log("sending xumm payload: " + JSON.stringify(xummPayload));
         xummResponse = await this.xummService.submitPayload(payloadRequest);
         //this.infoLabel = "Called xumm successfully"
-        console.log(JSON.stringify(xummResponse));
         if(!xummResponse || !xummResponse.uuid) {
           this.loadingData = false;
           //session refused: the message to reopen the xApp is shown instead
@@ -262,8 +261,6 @@ export class BlackholeAccount implements OnInit, OnDestroy {
               if(event && event.data) {
                 let eventData = JSON.parse(event.data);
         
-                console.log("WINDOW: " + eventData);
-
                 if(eventData && eventData.method == "payloadResolved") {
 
                   window.removeAllListeners("message");
@@ -301,8 +298,6 @@ export class BlackholeAccount implements OnInit, OnDestroy {
               if(anyEvent && anyEvent.data) {
                 let eventData = JSON.parse(anyEvent.data);
         
-                console.log("WINDOW: " + eventData);
-
                 if(eventData && eventData.method == "payloadResolved") {
 
                   document.removeAllListeners("message");
@@ -817,8 +812,6 @@ export class BlackholeAccount implements OnInit, OnDestroy {
     try {
       this.loadingData = true;
 
-      console.log("checking existing transactions")
-
       //load account lines
       let accountTransactions:any = {
         command: "account_tx",
@@ -827,11 +820,8 @@ export class BlackholeAccount implements OnInit, OnDestroy {
       }
 
       //console.log("starting to read account lines!")
-      console.log("accountTransactions: " + JSON.stringify(accountTransactions));
 
       let accountTx = await this.xrplWebSocket.getWebsocketMessage('issuer-tx', accountTransactions, this.isTestMode);
-
-      console.log("accountTx: " + JSON.stringify(accountTx));
 
       if(accountTx?.result?.transactions) {
         
@@ -841,30 +831,20 @@ export class BlackholeAccount implements OnInit, OnDestroy {
 
         for(let i = 0; i < transactions.length; i++) {
           //scanning transactions for previous payments
-          console.log("looping through transactions")
           try {
             let transaction = transactions[i];
-
-            console.log("tx " + i + " : " + JSON.stringify(transaction));
-
-            console.log("payment amount to check for: " + JSON.stringify(this.getPurchaseAmountXRP()*1000000).toString());
 
             if(transaction?.tx?.TransactionType === 'Payment' && transaction?.tx?.Destination === 'rNixerUVPwrhxGDt4UooDu6FJ7zuofvjCF' && transaction?.tx?.Memos && transaction?.meta?.TransactionResult === "tesSUCCESS" && transaction?.meta?.delivered_amount === (this.getPurchaseAmountXRP()*1000000).toString()) {
               //parse memos:
               if(transaction.tx.Memos[1] && transaction.tx.Memos[1].Memo) {
                 let memoType = Buffer.from(transaction.tx.Memos[1].Memo.MemoType, 'hex').toString('utf8');
                 
-                console.log("memoType: " + JSON.stringify(memoType));
-
                 if(this.issuerAccount && memoType === 'Blackhole-Info') {
                   let memoData = JSON.parse(Buffer.from(transaction.tx.Memos[1].Memo.MemoData, 'hex').toString('utf8'));
-
-                  console.log("memoData: " + JSON.stringify(memoData));
 
                   if(memoData.account === this.issuerAccount.trim()) {
                     this.paymentInitiated = true;
                     this.paymentNotSuccessfull = false;
-                    console.log("PAYMENT FOUND!");
                     break;
                   }
                 }
@@ -880,8 +860,7 @@ export class BlackholeAccount implements OnInit, OnDestroy {
 
       }
     } catch(err) {
-      console.log("ERR LOADING ACC TX")
-      console.log(JSON.stringify(err));
+      //the transactions could not be loaded: no earlier payment is found
     }
 
     this.loadingData = false;

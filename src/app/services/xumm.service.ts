@@ -32,7 +32,6 @@ export class XummService {
 
     async submitPayload(payload:GenericBackendPostRequest): Promise<XummTypes.XummPostPayloadResponse> {
         try {
-            console.log("submitting payload: " + JSON.stringify(payload));
             return await this.app.post(this.xrplServicesBackendURL+"/api/v1/platform/payload", payload);
         } catch(err) {
             //console.log("error: ");
@@ -72,7 +71,8 @@ export class XummService {
 
             return ottData;
         } catch(err) {
-            console.log(JSON.stringify(err))
+            //the error is not logged: it contains the request url with the one time token. Status and error code were logged by the AppService
+            console.log("one time token could not be redeemed");
             return { error: true, success: false, testnet:false }
         }
     }

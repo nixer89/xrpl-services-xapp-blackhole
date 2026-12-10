@@ -76,7 +76,8 @@ export class AppService {
     }
 
     private handleError(error: any): Promise<any> {
-        console.error('An error occurred', JSON.stringify(error)); // XXX for debugging purposes
+        //only the http status and the error code of the backend: the complete error contains the request url (with the one time token)
+        console.error('An error occurred', 'status: ' + (error ? error.status : undefined) + ', code: ' + (error && error.error ? error.error.code : undefined));
         //if (!error.status) error.message = "Sorry, it cannot be reached.";
         //let errmsg: string = error.error.message || error.message || error;
 
